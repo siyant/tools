@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import Select from "react-select";
+import CreatableSelect from "react-select/creatable";
 import type { StylesConfig } from "react-select";
 import { cn } from "@/lib/utils";
 
@@ -163,6 +164,31 @@ export default function HledgerJournalEditor() {
     () => toAccountOptions(accountOptionsText),
     [accountOptionsText],
   );
+
+  const ensureAccountOptionExists = useCallback((rawAccount: string) => {
+    const newAccount = rawAccount.trim();
+    if (!newAccount) {
+      return;
+    }
+
+    setAccountOptionsText((previous) => {
+      const existingOptions = toAccountOptions(previous);
+      const alreadyExists = existingOptions.some(
+        (option) => option.value === newAccount,
+      );
+      if (alreadyExists) {
+        return previous;
+      }
+
+      const trimmedPrevious = previous.trimEnd();
+      const nextText =
+        trimmedPrevious.length > 0
+          ? `${trimmedPrevious}\n${newAccount}`
+          : newAccount;
+      localStorage.setItem(STORAGE_KEYS.ACCOUNT_OPTIONS_TEXT, nextText);
+      return nextText;
+    });
+  }, []);
 
   useEffect(() => {
     const savedTransactionsText = localStorage.getItem(
@@ -460,7 +486,7 @@ export default function HledgerJournalEditor() {
                           {fixedAccount?.value === account.account ? (
                             <span className="font-mono">{account.account}</span>
                           ) : (
-                            <Select
+                            <CreatableSelect
                               className={SELECT_WIDTH_CLASS}
                               classNamePrefix="account"
                               options={selectOptions}
@@ -472,6 +498,14 @@ export default function HledgerJournalEditor() {
                                   option?.value ?? account.account,
                                 )
                               }
+                              onCreateOption={(rawValue) => {
+                                const createdAccount = rawValue.trim();
+                                if (!createdAccount) {
+                                  return;
+                                }
+                                ensureAccountOptionExists(createdAccount);
+                                updateAccount(tIndex, aIndex, createdAccount);
+                              }}
                               placeholder="Select account"
                               styles={buildSelectStyles({
                                 highlight: isHighlighted,
