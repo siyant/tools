@@ -29,7 +29,8 @@ const STORAGE_KEYS = {
   HIGHLIGHTED_ACCOUNT: "hledger-highlighted-account",
 };
 
-const SELECT_WIDTH_CLASS = "w-[340px]";
+const SELECT_WIDTH_CLASS = "min-w-[240px] max-w-[360px]";
+const ACCOUNT_ROW_WIDTH_CLASS = "w-full max-w-[460px]";
 const buildSelectStyles = (options?: any) => ({}); // TODO- fix styling
 const buildSelectStyles1 = (options?: {
   highlight?: boolean;
@@ -328,10 +329,10 @@ export default function HledgerJournalEditor() {
 
       <div
         className={cn(
-          "grid gap-8",
+          "grid grid-cols-1 gap-6 md:gap-8",
           sidePanelCollapsed
-            ? "grid-cols-[220px_minmax(0,1fr)]"
-            : "md:grid-cols-2",
+            ? "lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)]"
+            : "lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)]",
         )}
       >
         <aside>
@@ -408,7 +409,7 @@ export default function HledgerJournalEditor() {
                   <div className="space-y-1">
                     <label className="font-medium">Fixed account</label>
                     <Select
-                      className={SELECT_WIDTH_CLASS}
+                      className={cn("w-full", SELECT_WIDTH_CLASS)}
                       classNamePrefix="account"
                       options={accountOptions}
                       value={fixedAccount}
@@ -422,7 +423,7 @@ export default function HledgerJournalEditor() {
                   <div className="space-y-1">
                     <label className="font-medium">Highlight account</label>
                     <Select
-                      className={SELECT_WIDTH_CLASS}
+                      className={cn("w-full", SELECT_WIDTH_CLASS)}
                       classNamePrefix="account"
                       options={accountOptions}
                       value={highlightedAccount}
@@ -441,87 +442,108 @@ export default function HledgerJournalEditor() {
         <main>
           <div
             className={cn(
-              "space-y-4 rounded-lg border bg-card p-4 shadow-sm",
-              sidePanelCollapsed && "md:mx-auto md:w-[min(600px,100%)]",
+              "space-y-3",
+              sidePanelCollapsed && "md:mx-auto md:w-[min(780px,100%)]",
             )}
           >
             <h2 className="text-lg font-semibold">Transactions Editor</h2>
-            {transactions.length === 0 ? (
+            {transactions.length === 0 && (
               <p className="text-sm text-muted-foreground">
                 Paste a journal in the left panel to edit account postings.
               </p>
-            ) : (
-              transactions.map((transaction, tIndex) => (
-                <div
-                  key={`${transaction.startLine}-${transaction.header}`}
-                  className="space-y-2 rounded-md border border-border bg-background p-3"
-                >
-                  <div className="font-semibold">{transaction.header}</div>
-                  <div className="space-y-2">
-                    {transaction.accounts.map((account, aIndex) => {
-                      const isHighlighted =
-                        highlightedAccount?.value === account.account;
-                      const hasAccount = accountOptions.some(
-                        (option) => option.value === account.account,
-                      );
-                      const selectOptions = hasAccount
-                        ? accountOptions
-                        : [
-                            { value: account.account, label: account.account },
-                            ...accountOptions,
-                          ];
-                      const selectedOption = selectOptions.find(
-                        (option) => option.value === account.account,
-                      );
-
-                      return (
-                        <div
-                          key={`${account.line}-${account.account}-${aIndex}`}
-                          className={cn(
-                            "flex w-[420px] items-center justify-between gap-3 rounded-md border border-transparent bg-background p-2 text-sm",
-                            isHighlighted &&
-                              "border-primary bg-primary/10 dark:bg-primary/20",
-                          )}
-                        >
-                          {fixedAccount?.value === account.account ? (
-                            <span className="font-mono">{account.account}</span>
-                          ) : (
-                            <CreatableSelect
-                              className={SELECT_WIDTH_CLASS}
-                              classNamePrefix="account"
-                              options={selectOptions}
-                              value={selectedOption}
-                              onChange={(option) =>
-                                updateAccount(
-                                  tIndex,
-                                  aIndex,
-                                  option?.value ?? account.account,
-                                )
-                              }
-                              onCreateOption={(rawValue) => {
-                                const createdAccount = rawValue.trim();
-                                if (!createdAccount) {
-                                  return;
-                                }
-                                ensureAccountOptionExists(createdAccount);
-                                updateAccount(tIndex, aIndex, createdAccount);
-                              }}
-                              placeholder="Select account"
-                              styles={buildSelectStyles({
-                                highlight: isHighlighted,
-                              })}
-                            />
-                          )}
-                          <span className="font-mono text-xs">
-                            {account.amount}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))
             )}
+            <div>
+              {transactions.map((transaction, tIndex) => {
+                const transactionHasHighlight = transaction.accounts.some(
+                  (account) => highlightedAccount?.value === account.account,
+                );
+
+                return (
+                  <div
+                    key={`${transaction.startLine}-${transaction.header}`}
+                    className={cn(
+                      "space-y-1 px-4 py-2",
+                      transactionHasHighlight &&
+                        "rounded-md bg-primary/25 dark:bg-primary/20",
+                    )}
+                  >
+                    <div className="font-semibold">{transaction.header}</div>
+                    <div className="space-y-1">
+                      {transaction.accounts.map((account, aIndex) => {
+                        const isHighlighted =
+                          highlightedAccount?.value === account.account;
+                        const hasAccount = accountOptions.some(
+                          (option) => option.value === account.account,
+                        );
+                        const selectOptions = hasAccount
+                          ? accountOptions
+                          : [
+                              {
+                                value: account.account,
+                                label: account.account,
+                              },
+                              ...accountOptions,
+                            ];
+                        const selectedOption = selectOptions.find(
+                          (option) => option.value === account.account,
+                        );
+
+                        return (
+                          <div
+                            key={`${account.line}-${account.account}-${aIndex}`}
+                            className={cn(
+                              "flex items-center text-sm",
+                              ACCOUNT_ROW_WIDTH_CLASS,
+                            )}
+                          >
+                            <div className="flex w-full items-center gap-3">
+                              {fixedAccount?.value === account.account ? (
+                                <span className="flex-1 truncate">
+                                  {account.account}
+                                </span>
+                              ) : (
+                                <CreatableSelect
+                                  className={cn("flex-1", SELECT_WIDTH_CLASS)}
+                                  classNamePrefix="account"
+                                  options={selectOptions}
+                                  value={selectedOption}
+                                  onChange={(option) =>
+                                    updateAccount(
+                                      tIndex,
+                                      aIndex,
+                                      option?.value ?? account.account,
+                                    )
+                                  }
+                                  onCreateOption={(rawValue) => {
+                                    const createdAccount = rawValue.trim();
+                                    if (!createdAccount) {
+                                      return;
+                                    }
+                                    ensureAccountOptionExists(createdAccount);
+                                    updateAccount(
+                                      tIndex,
+                                      aIndex,
+                                      createdAccount,
+                                    );
+                                  }}
+                                  placeholder="Select account"
+                                  styles={buildSelectStyles({
+                                    highlight: isHighlighted,
+                                  })}
+                                />
+                              )}
+                              <span className="ml-auto font-mono text-xs tabular-nums">
+                                {account.amount}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </main>
       </div>
